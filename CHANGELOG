@@ -1,3 +1,8 @@
+[1.0.3]
+* Update the Cloudron base image to 6.0.3.
+* Use Node.js 26 in the release workflow.
+* Use the stable Cloudron manifest schema URL in CI.
+
 [1.0.2]
 * Simplify the post-install message while retaining authentication-specific guidance and the setup checklist.
 
