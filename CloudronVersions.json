@@ -167,6 +167,62 @@
             "creationDate": "Wed, 18 Nov 2026 09:44:09 GMT",
             "ts": "Wed, 18 Nov 2026 09:46:06 GMT",
             "publishState": "published"
+        },
+        "1.0.3": {
+            "manifest": {
+                "id": "io.github.wisemetalhead.anchor",
+                "title": "Anchor",
+                "version": "1.0.3",
+                "upstreamVersion": "0.18.1",
+                "tagline": "Offline-first, self-hosted notes",
+                "website": "https://github.com/ZhFahim/anchor",
+                "packageUrl": "https://github.com/WiseMetalhead/anchor-cloudron",
+                "packagerName": "WiseMetalhead",
+                "packagerUrl": "https://github.com/WiseMetalhead",
+                "minBoxVersion": "10.1.4",
+                "healthCheckPath": "/api/health",
+                "httpPort": 3000,
+                "memoryLimit": 536870912,
+                "iconUrl": "https://raw.githubusercontent.com/WiseMetalhead/anchor-cloudron/main/logo.png",
+                "description": "# Anchor\n\nAnchor is an offline-first note-taking application with automatic synchronization between the web and mobile clients.\n\nFeatures include rich-text notes, tags, pinning, reminders, search, attachments, archive and trash, import/export, an administration panel, and optional OpenID Connect authentication.\n\nThis package integrates Anchor with Cloudron PostgreSQL, backups, read-only application containers, and the Cloudron user directory.\n",
+                "postInstallMessage": "<sso>\nCloudron OpenID Connect is enabled and password login is disabled.\n</sso>\n\n<nosso>\nCloudron OpenID Connect is disabled and Anchor uses its own password login.\n</nosso>\n",
+                "changelog": "* Update the Cloudron base image to 6.0.3.\n* Use Node.js 26 in the release workflow.\n* Use the stable Cloudron manifest schema URL in CI.\n",
+                "tags": [
+                    "notes",
+                    "markdown",
+                    "offline",
+                    "productivity"
+                ],
+                "mediaLinks": [
+                    "https://raw.githubusercontent.com/WiseMetalhead/anchor-cloudron/main/screenshots/web-light.png",
+                    "https://raw.githubusercontent.com/WiseMetalhead/anchor-cloudron/main/screenshots/web-dark.png"
+                ],
+                "addons": {
+                    "localstorage": {},
+                    "postgresql": {},
+                    "oidc": {
+                        "loginRedirectUri": "/api/auth/oidc/callback",
+                        "publicClientLoginRedirectUri": "anchor://oidc/callback",
+                        "tokenSignatureAlgorithm": "RS256"
+                    }
+                },
+                "optionalSso": true,
+                "checklist": {
+                    "first-oidc-admin": {
+                        "sso": true,
+                        "message": "Sign in with Cloudron. The first user to sign in becomes the Anchor administrator."
+                    },
+                    "first-local-admin": {
+                        "sso": false,
+                        "message": "Register the first local account. The first registered user becomes the Anchor administrator."
+                    }
+                },
+                "manifestVersion": 2,
+                "dockerImage": "ghcr.io/wisemetalhead/anchor-cloudron@sha256:f5bc5dd1052aa2d10bd799460c944c25d665a96895108a58f51a6a3f305db2c3"
+            },
+            "creationDate": "Mon, 21 Dec 2026 06:23:54 GMT",
+            "ts": "Mon, 21 Dec 2026 06:23:54 GMT",
+            "publishState": "testing"
         }
     }
 }
