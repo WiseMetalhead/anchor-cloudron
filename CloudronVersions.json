@@ -277,8 +277,8 @@
                 "dockerImage": "ghcr.io/wisemetalhead/anchor-cloudron@sha256:1f319349abfde9553fbad37d2d94d00936edf8d18badb25067dfa7e5660dcffb"
             },
             "creationDate": "Fri, 01 Jan 2027 09:03:36 GMT",
-            "ts": "Fri, 01 Jan 2027 09:03:36 GMT",
-            "publishState": "testing"
+            "ts": "Fri, 01 Jan 2027 09:10:02 GMT",
+            "publishState": "published"
         }
     }
 }
