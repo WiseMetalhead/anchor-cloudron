@@ -1,29 +1,171 @@
-From: Anchor Cloudron Packagers <80715843+WiseMetalhead@users.noreply.github.com>
-Subject: [PATCH] Allow a separate public OIDC client for mobile login
+Subject: [PATCH] Use Cloudron's public OIDC client for the mobile code exchange
 
-Cloudron provisions a confidential client for the server-side web flow and a
-public PKCE client for native applications. Expose the public client ID to the
-mobile app while retaining the confidential client for the server-side flow.
+Send the public client ID to the mobile app and redeem its code with the same
+client using PKCE. The web flow retains the confidential client and its secret.
 
----
- server/src/auth/oidc/oidc-config.service.ts | 4 +++-
- 1 file changed, 3 insertions(+), 1 deletion(-)
+diff --git a/server/src/auth/oidc/oidc-client.service.spec.ts b/server/src/auth/oidc/oidc-client.service.spec.ts
+index 48c54a9..98c9c29 100644
+--- a/server/src/auth/oidc/oidc-client.service.spec.ts
++++ b/server/src/auth/oidc/oidc-client.service.spec.ts
+@@ -5,6 +5,7 @@ import {
+   authorizationCodeGrant,
+   buildEndSessionUrl,
+   discovery,
++  None,
+   skipStateCheck,
+   type Configuration,
+ } from 'openid-client';
+@@ -35,6 +36,7 @@ vi.mock('openid-client', () => ({
+   skipSubjectCheck: Symbol('skipSubjectCheck'),
+   skipStateCheck: Symbol('skipStateCheck'),
+   ClientSecretPost: vi.fn(() => ({ auth: 'client-secret' })),
++  None: vi.fn(() => ({ auth: 'none' })),
+   allowInsecureRequests: vi.fn(),
+   buildEndSessionUrl: vi.fn(() => new URL('https://idp.example.com/logout')),
+ }));
+@@ -117,6 +119,54 @@ describe('OidcClientService', () => {
+   });
 
+   describe('exchangeMobileCode (#118)', () => {
++    it('uses the separate public client for mobile discovery and code exchange', async () => {
++      configService.getConfig.mockResolvedValue({
++        enabled: true,
++        issuerUrl: 'https://auth.example.com',
++        clientId: 'anchor-client',
++        clientSecret: 'secret-1',
++        publicClientId: 'anchor-public',
++      });
++      const mobileConfiguration = {} as Configuration;
++
++      await service.getConfiguration();
++      vi.mocked(discovery).mockResolvedValueOnce(mobileConfiguration);
++      await service.exchangeMobileCode('app-code', 'verifier-1', 'n-1');
++
++      expect(discovery).toHaveBeenNthCalledWith(
++        1,
++        new URL('https://auth.example.com'),
++        'anchor-client',
++        {
++          redirect_uris: ['https://notes.example.com/api/auth/oidc/callback'],
++          response_types: ['code'],
++        },
++        { auth: 'client-secret' },
++        undefined,
++      );
++      expect(discovery).toHaveBeenNthCalledWith(
++        2,
++        new URL('https://auth.example.com'),
++        'anchor-public',
++        {
++          redirect_uris: ['anchor://oidc/callback'],
++          response_types: ['code'],
++        },
++        { auth: 'none' },
++        undefined,
++      );
++      expect(None).toHaveBeenCalledOnce();
++      expect(authorizationCodeGrant).toHaveBeenCalledWith(
++        mobileConfiguration,
++        new URL('anchor://oidc/callback?code=app-code'),
++        {
++          expectedState: skipStateCheck,
++          pkceCodeVerifier: 'verifier-1',
++          expectedNonce: 'n-1',
++        },
++      );
++    });
++
+     it('redeems the app code with the PKCE verifier and the expected nonce', async () => {
+       configure('https://auth.example.com');
+
+diff --git a/server/src/auth/oidc/oidc-client.service.ts b/server/src/auth/oidc/oidc-client.service.ts
+index e5905b3..a90d4b8 100644
+--- a/server/src/auth/oidc/oidc-client.service.ts
++++ b/server/src/auth/oidc/oidc-client.service.ts
+@@ -12,6 +12,7 @@ import {
+ } from 'jose';
+ import {
+   discovery,
++  None,
+   buildAuthorizationUrl,
+   buildEndSessionUrl,
+   authorizationCodeGrant,
+@@ -87,7 +88,7 @@ export class OidcClientService {
+   /**
+    * Get OIDC client configuration via OpenID discovery.
+    */
+-  async getConfiguration(): Promise<Configuration> {
++  async getConfiguration(mobile = false): Promise<Configuration> {
+     const oidcConfig = await this.oidcConfigService.getConfig();
+     if (!oidcConfig.enabled || !oidcConfig.issuerUrl || !oidcConfig.clientId) {
+       throw coded(
+@@ -99,9 +100,12 @@ export class OidcClientService {
+     try {
+       const issuerUrl = new URL(oidcConfig.issuerUrl);
+
+-      const clientAuth = oidcConfig.clientSecret
+-        ? ClientSecretPost(oidcConfig.clientSecret)
+-        : PublicClientAuth;
++      const publicClientId = mobile ? oidcConfig.publicClientId : undefined;
++      const clientAuth = publicClientId
++        ? None()
++        : oidcConfig.clientSecret
++          ? ClientSecretPost(oidcConfig.clientSecret)
++          : PublicClientAuth;
+
+       // Self-hosted providers often use plain http on a LAN, which
+       // openid-client refuses unless allowed.
+@@ -109,9 +113,9 @@ export class OidcClientService {
+
+       const config = await discovery(
+         issuerUrl,
+-        oidcConfig.clientId,
++        publicClientId || oidcConfig.clientId,
+         {
+-          redirect_uris: [this.getCallbackUrl()],
++          redirect_uris: [mobile ? MOBILE_REDIRECT_URI : this.getCallbackUrl()],
+           response_types: ['code'],
+         },
+         clientAuth,
+@@ -191,7 +195,7 @@ export class OidcClientService {
+     nonce?: string,
+     iss?: string,
+   ): Promise<TokenEndpointResponse> {
+-    const config = await this.getConfiguration();
++    const config = await this.getConfiguration(true);
+     const params = new URLSearchParams({ code });
+     if (iss) params.set('iss', iss);
+     const callbackUrl = new URL(`${MOBILE_REDIRECT_URI}?${params.toString()}`);
 diff --git a/server/src/auth/oidc/oidc-config.service.ts b/server/src/auth/oidc/oidc-config.service.ts
-index 0d0f4f1..c4eb4e7 100644
+index 182a78d..2981ebf 100644
 --- a/server/src/auth/oidc/oidc-config.service.ts
 +++ b/server/src/auth/oidc/oidc-config.service.ts
-@@ -148,7 +148,9 @@ export class OidcConfigService {
+@@ -77,6 +77,7 @@ export class OidcConfigService {
+       issuerUrl,
+       clientId,
+       clientSecret,
++      publicClientId: this.configService.get<string>('OIDC_PUBLIC_CLIENT_ID'),
+       disableInternalAuth,
+       syncSignOut,
+     };
+@@ -183,7 +184,7 @@ export class OidcConfigService {
        enabled,
        providerName: config.providerName,
        issuerUrl: config.issuerUrl,
 -      clientId: config.clientId,
-+      clientId:
-+        this.configService.get<string>('OIDC_PUBLIC_CLIENT_ID') ||
-+        config.clientId,
++      clientId: config.publicClientId || config.clientId,
        disableInternalAuth: enabled && config.disableInternalAuth,
      };
    }
--- 
-2.51.2
-
+diff --git a/server/src/auth/oidc/oidc.types.ts b/server/src/auth/oidc/oidc.types.ts
+index 8d2a1e7..3ef9c53 100644
+--- a/server/src/auth/oidc/oidc.types.ts
++++ b/server/src/auth/oidc/oidc.types.ts
+@@ -19,6 +19,7 @@ export interface OidcConfig {
+   issuerUrl?: string;
+   clientId?: string;
+   clientSecret?: string;
++  publicClientId?: string;
+   disableInternalAuth: boolean;
+   /** Signing out of Anchor or of the provider signs out of both. */
+   syncSignOut: boolean;

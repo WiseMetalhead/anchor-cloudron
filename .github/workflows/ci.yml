@@ -31,3 +31,9 @@ jobs:
 
       - name: Run read-only smoke test
         run: ./test/smoke.sh anchor-cloudron:test
+
+      - name: Test upgrade from the latest published package
+        run: |
+          previous_version="$(jq -r '.versions | to_entries[] | select(.value.publishState == "published") | .key' CloudronVersions.json | sort -V | tail -n 1)"
+          previous_image="$(jq -er --arg version "$previous_version" '.versions[$version].manifest.dockerImage' CloudronVersions.json)"
+          ./test/smoke.sh anchor-cloudron:test "$previous_image"

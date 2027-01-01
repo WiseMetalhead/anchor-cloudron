@@ -1,7 +1,7 @@
 FROM cloudron/base:6.0.3@sha256:ea744c8ea9444a4a04a5e73de8e9dff6e40c69f6c7d1992147e7674710d00979 AS node-base
 
-ARG NODE_VERSION=26.13.1
-ARG NODE_SHA256=5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864
+ARG NODE_VERSION=26.15.1
+ARG NODE_SHA256=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
 
 RUN curl -fsSLO "https://nodejs.org/download/release/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz" && \
     echo "${NODE_SHA256}  node-v${NODE_VERSION}-linux-x64.tar.xz" | sha256sum --check --strict && \
@@ -13,7 +13,7 @@ ENV PATH=/usr/local/node/bin:$PATH
 
 FROM node-base AS build
 
-ARG PNPM_VERSION=12.16.1
+ARG PNPM_VERSION=12.23.0
 RUN apt-get update && \
     apt-get install -y --no-install-recommends patch && \
     rm -rf /var/cache/apt /var/lib/apt/lists && \
@@ -22,7 +22,7 @@ RUN apt-get update && \
 COPY patches/0001-oidc-public-mobile-client.patch /tmp/0001-oidc-public-mobile-client.patch
 
 # renovate: datasource=github-releases depName=zhfahim/anchor versioning=semver extractVersion=^v(?<version>.+)$
-ARG ANCHOR_VERSION=0.18.1
+ARG ANCHOR_VERSION=0.19.0
 
 RUN mkdir -p /app/build && \
     curl -fsSL "https://github.com/ZhFahim/anchor/archive/refs/tags/v${ANCHOR_VERSION}.tar.gz" \
@@ -33,6 +33,7 @@ RUN mkdir -p /app/build && \
 WORKDIR /app/build/server
 RUN pnpm install --frozen-lockfile && \
     pnpm prisma generate && \
+    pnpm test src/auth/oidc/oidc-client.service.spec.ts && \
     pnpm build && \
     if [ -d src/generated ]; then mkdir -p dist/src && cp -R src/generated dist/src/; fi && \
     pnpm prune --prod

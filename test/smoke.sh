@@ -3,6 +3,7 @@
 set -euo pipefail
 
 IMAGE="${1:-anchor-cloudron:test}"
+PREVIOUS_IMAGE="${2:-}"
 SUFFIX="${GITHUB_RUN_ID:-local}-${RANDOM}"
 NETWORK="anchor-cloudron-${SUFFIX}"
 DB_CONTAINER="anchor-cloudron-db-${SUFFIX}"
@@ -37,6 +38,7 @@ docker exec "${DB_CONTAINER}" pg_isready --username anchor --dbname anchor >/dev
 
 start_app() {
     local oidc_enabled="${1:-false}"
+    local image="${2:-${IMAGE}}"
     local -a oidc_args=()
     if [[ "${oidc_enabled}" == "true" ]]; then
         oidc_args+=(
@@ -58,7 +60,13 @@ start_app() {
         --env CLOUDRON_POSTGRESQL_URL="postgresql://anchor:anchor-test-password@${DB_CONTAINER}:5432/anchor" \
         --env CLOUDRON_APP_ORIGIN=https://anchor.example.test \
         "${oidc_args[@]}" \
-        "${IMAGE}" >/dev/null
+        "${image}" >/dev/null
+}
+
+app_api() {
+    local endpoint="$1"
+    shift
+    docker exec "${APP_CONTAINER}" curl -fsS "$@" "http://127.0.0.1:3000/api/${endpoint}"
 }
 
 wait_for_health() {
@@ -76,10 +84,31 @@ wait_for_health() {
     return 1
 }
 
+if [[ -n "${PREVIOUS_IMAGE}" ]]; then
+    echo "=> Creating data on the previous release"
+    start_app false "${PREVIOUS_IMAGE}"
+    wait_for_health
+    account='{"email":"upgrade@example.test","password":"anchor-test-password","name":"Upgrade Test"}'
+    session="$(app_api auth/register --json "${account}")"
+    access_token="$(jq -er '.access_token' <<<"${session}")"
+    refresh_token="$(jq -er '.refresh_token' <<<"${session}")"
+    note_id="$(app_api notes -H "Authorization: Bearer ${access_token}" --json '{"title":"Before upgrade"}' | jq -er '.id')"
+    SECRET_BEFORE="$(docker exec "${APP_CONTAINER}" sha256sum /app/data/.jwt_secret | awk '{print $1}')"
+    docker rm -f "${APP_CONTAINER}" >/dev/null
+fi
+
 start_app
 wait_for_health
 
 docker exec "${APP_CONTAINER}" curl -fsS http://127.0.0.1:3000/api/health | jq -e '.status == "ok" and .app == "anchor"' >/dev/null
+
+if [[ -n "${PREVIOUS_IMAGE}" ]]; then
+    echo "=> Verifying the existing session and note after the upgrade"
+    test "$(docker exec "${APP_CONTAINER}" sha256sum /app/data/.jwt_secret | awk '{print $1}')" = "${SECRET_BEFORE}"
+    refresh_body="$(jq -nc --arg token "${refresh_token}" '{refresh_token: $token}')"
+    access_token="$(app_api auth/refresh --json "${refresh_body}" | jq -er '.access_token')"
+    app_api "notes/${note_id}" -H "Authorization: Bearer ${access_token}" | jq -e '.title == "Before upgrade"' >/dev/null
+fi
 
 if docker exec "${APP_CONTAINER}" ps -eo user,args | awk '/node .*\/app\/code\// && $1 == "root" { found=1 } END { exit found ? 0 : 1 }'; then
     echo "A Node.js process is running as root" >&2

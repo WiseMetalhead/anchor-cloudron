@@ -1,8 +1,8 @@
 {
   "id": "io.github.wisemetalhead.anchor",
   "title": "Anchor",
-  "version": "1.0.3",
-  "upstreamVersion": "0.18.1",
+  "version": "1.1.0",
+  "upstreamVersion": "0.19.0",
   "tagline": "Offline-first, self-hosted notes",
   "website": "https://github.com/ZhFahim/anchor",
   "packageUrl": "https://github.com/WiseMetalhead/anchor-cloudron",

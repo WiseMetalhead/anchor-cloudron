@@ -1,3 +1,9 @@
+[1.1.0]
+* Update Anchor to 0.19.0, including its authentication and profile upload security fixes.
+* Use Cloudron's public PKCE client for the new mobile OIDC code exchange. Update the mobile app to 0.19.0 for OIDC sign-in.
+* Update the bundled Node.js runtime to 26.15.1 for CVE-2026-143945.
+* Back up before updating. Returning to Anchor 0.18.1 requires restoring that backup.
+
 [1.0.3]
 * Update the Cloudron base image to 6.0.3.
 * Use Node.js 26 in the release workflow.
