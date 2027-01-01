@@ -28,13 +28,21 @@ docker run --detach \
     --env POSTGRES_DB=anchor \
     postgres:18-alpine >/dev/null
 
+postgres_ready() {
+    # The temporary server used to initialize the database only listens on a Unix socket.
+    docker exec "${DB_CONTAINER}" pg_isready --host 127.0.0.1 --username anchor --dbname anchor >/dev/null 2>&1
+}
+
 for _ in $(seq 1 60); do
-    if docker exec "${DB_CONTAINER}" pg_isready --username anchor --dbname anchor >/dev/null 2>&1; then
+    if postgres_ready; then
         break
     fi
     sleep 1
 done
-docker exec "${DB_CONTAINER}" pg_isready --username anchor --dbname anchor >/dev/null
+if ! postgres_ready; then
+    docker logs "${DB_CONTAINER}"
+    exit 1
+fi
 
 start_app() {
     local oidc_enabled="${1:-false}"
