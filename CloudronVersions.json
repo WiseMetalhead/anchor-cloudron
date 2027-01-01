@@ -223,6 +223,62 @@
             "creationDate": "Mon, 21 Dec 2026 06:23:54 GMT",
             "ts": "Mon, 21 Dec 2026 06:31:33 GMT",
             "publishState": "published"
+        },
+        "1.1.0": {
+            "manifest": {
+                "id": "io.github.wisemetalhead.anchor",
+                "title": "Anchor",
+                "version": "1.1.0",
+                "upstreamVersion": "0.19.0",
+                "tagline": "Offline-first, self-hosted notes",
+                "website": "https://github.com/ZhFahim/anchor",
+                "packageUrl": "https://github.com/WiseMetalhead/anchor-cloudron",
+                "packagerName": "WiseMetalhead",
+                "packagerUrl": "https://github.com/WiseMetalhead",
+                "minBoxVersion": "10.1.4",
+                "healthCheckPath": "/api/health",
+                "httpPort": 3000,
+                "memoryLimit": 536870912,
+                "iconUrl": "https://raw.githubusercontent.com/WiseMetalhead/anchor-cloudron/main/logo.png",
+                "description": "# Anchor\n\nAnchor is an offline-first note-taking application with automatic synchronization between the web and mobile clients.\n\nFeatures include rich-text notes, tags, pinning, reminders, search, attachments, archive and trash, import/export, an administration panel, and optional OpenID Connect authentication.\n\nThis package integrates Anchor with Cloudron PostgreSQL, backups, read-only application containers, and the Cloudron user directory.\n",
+                "postInstallMessage": "<sso>\nCloudron OpenID Connect is enabled and password login is disabled.\n</sso>\n\n<nosso>\nCloudron OpenID Connect is disabled and Anchor uses its own password login.\n</nosso>\n",
+                "changelog": "* Update Anchor to 0.19.0, including its authentication and profile upload security fixes.\n* Use Cloudron's public PKCE client for the new mobile OIDC code exchange. Update the mobile app to 0.19.0 for OIDC sign-in.\n* Update the bundled Node.js runtime to 26.15.1 for CVE-2026-143945.\n* Back up before updating. Returning to Anchor 0.18.1 requires restoring that backup.\n",
+                "tags": [
+                    "notes",
+                    "markdown",
+                    "offline",
+                    "productivity"
+                ],
+                "mediaLinks": [
+                    "https://raw.githubusercontent.com/WiseMetalhead/anchor-cloudron/main/screenshots/web-light.png",
+                    "https://raw.githubusercontent.com/WiseMetalhead/anchor-cloudron/main/screenshots/web-dark.png"
+                ],
+                "addons": {
+                    "localstorage": {},
+                    "postgresql": {},
+                    "oidc": {
+                        "loginRedirectUri": "/api/auth/oidc/callback",
+                        "publicClientLoginRedirectUri": "anchor://oidc/callback",
+                        "tokenSignatureAlgorithm": "RS256"
+                    }
+                },
+                "optionalSso": true,
+                "checklist": {
+                    "first-oidc-admin": {
+                        "sso": true,
+                        "message": "Sign in with Cloudron. The first user to sign in becomes the Anchor administrator."
+                    },
+                    "first-local-admin": {
+                        "sso": false,
+                        "message": "Register the first local account. The first registered user becomes the Anchor administrator."
+                    }
+                },
+                "manifestVersion": 2,
+                "dockerImage": "ghcr.io/wisemetalhead/anchor-cloudron@sha256:1f319349abfde9553fbad37d2d94d00936edf8d18badb25067dfa7e5660dcffb"
+            },
+            "creationDate": "Fri, 01 Jan 2027 09:03:36 GMT",
+            "ts": "Fri, 01 Jan 2027 09:03:36 GMT",
+            "publishState": "testing"
         }
     }
 }
